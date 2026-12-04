@@ -2,12 +2,23 @@ from .models import OrganizationSettings
 
 
 def organization_settings(request):
+    nav = _nav(request)
     return {
         "organization_settings": OrganizationSettings.load(),
         "family_flags_open": _family_flags_badge(request),
-        "nav": _nav(request),
+        "nav": nav,
         "cleanup_open": _cleanup_badge(request),
+        "whats_new": _whats_new(request, nav),
     }
+
+
+def _whats_new(request, nav):
+    """The bell's announcements for this user (helpcenter/whats_new.py)."""
+    user = getattr(request, "user", None)
+    if not user or not user.is_authenticated:
+        return None
+    from helpcenter.whats_new import for_bell
+    return for_bell(user, nav)
 
 
 # Longest prefix wins; values are the sidebar link keys.

@@ -20,6 +20,7 @@ from households import membership
 from people.models import Person
 
 from .forms import (
+    ADDRESS_FIELDS,
     EventForm,
     EventOccurrenceFormSet,
     EventPhotoFormSet,
@@ -422,6 +423,7 @@ def _render_register(request, context):
         **context,
         "embed": embed,
         "embed_origin": origin,
+        "address_fields": ADDRESS_FIELDS,
         "base_template": "events/public/embed_base.html" if embed else "base.html",
     }
     response = render(request, "events/public/event_register.html", context)
@@ -487,6 +489,10 @@ def public_event_register(request, registration_token):
                 if not data:
                     continue
                 attendee = attendee_form.save(commit=False)
+                if data.get("same_address"):
+                    # Always the contact's current address, whatever the browser sent.
+                    for field in ADDRESS_FIELDS:
+                        setattr(attendee, field, getattr(registration, field))
                 attendee_count += 1
                 attendees_to_save.append(attendee)
             registration.number_of_attendees = attendee_count

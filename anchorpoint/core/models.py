@@ -45,6 +45,8 @@ class UserProfile(models.Model):
         on_delete=models.SET_NULL,
         related_name="user_profile",
     )
+    # When they last opened the "What's new" bell (helpcenter/whats_new.py).
+    whats_new_seen_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         display_name = self.user.get_full_name() or self.user.username

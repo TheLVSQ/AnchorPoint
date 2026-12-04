@@ -326,6 +326,57 @@ button:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed
 }
 .sidebar__close { display: none; }
 
+/* ---- "What's new" bell (templates/partials/whats_new_bell.html) ----
+   In the sidebar head on desktop, in the top bar on phones. The panel is fixed so the
+   sidebar's scroll box can't clip it. */
+.bell { position: relative; }
+.bell > summary { list-style: none; }
+.bell > summary::-webkit-details-marker { display: none; }
+.bell__button {
+    position: relative;
+    display: grid; place-items: center;
+    width: 38px; height: 38px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+.bell__button svg { width: 20px; height: 20px; }
+.bell--sidebar .bell__button { color: var(--nav-text); }
+.bell--sidebar .bell__button:hover, .bell--sidebar[open] .bell__button { background: var(--nav-hover); color: var(--nav-text-active); }
+.bell--topbar .bell__button { color: var(--text); border: 1px solid var(--border-strong); }
+.bell--topbar .bell__button:hover, .bell--topbar[open] .bell__button { background: var(--surface-sunken); }
+.bell__badge {
+    position: absolute; top: 2px; right: 1px;
+    min-width: 17px; height: 17px; padding: 0 4px;
+    display: grid; place-items: center;
+    border-radius: 9px; background: var(--accent); color: #fff;
+    font-size: 0.66rem; font-weight: 700; line-height: 1;
+}
+.bell__panel {
+    position: fixed; z-index: 60;
+    top: 0.75rem; left: calc(var(--sidebar-w) + 0.75rem);
+    width: min(380px, calc(100vw - 1.5rem));
+    max-height: calc(100vh - 1.5rem); overflow-y: auto;
+    padding: 1rem 1.1rem;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+.bell--topbar .bell__panel { top: 4rem; left: auto; right: 0.75rem; max-height: calc(100vh - 5rem); }
+.bell__title { margin: 0 0 0.6rem; font-size: 1rem; }
+.bell__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bell__item { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 0; border-top: 1px solid var(--border); }
+.bell__item p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.bell__item .ghost-link { font-size: 0.88rem; }
+.bell__meta { display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: var(--muted); }
+.bell__empty { margin: 0; color: var(--muted); }
+.bell__all { display: block; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 0.88rem; font-weight: 600; }
+.topbar__actions { display: flex; align-items: center; gap: 0.5rem; }
+.whats-new-list { margin-top: 2rem; max-width: 46rem; }
+.whats-new-list h2 { margin-bottom: 0.25rem; }
+@media (max-width: 1023px) {
+    .bell--sidebar { display: none; }
+}
+
 /* Top bar: phones/tablets portrait, and the logged-out public layout. */
 .topbar {
     display: none;
@@ -832,6 +883,9 @@ table.data-table, table.table, .permissions-table {
 .card .person-form { gap: 1.1rem; }
 /* Help text that follows a checkbox (no input above it to tuck under). */
 .checkbox-field .help-text, .checkbox-field + .help-text { display: block; margin: 0.25rem 0 0.9rem 1.7rem; }
+/* Registration: an attendee on the primary contact's address hides its own address fields. */
+.formset-item.is-same-address .form-field--address { display: none; }
+.formset-item:not(.is-same-address) .same-address-hint { display: none; }
 label + .help-text, label + small.help-text { display: block; margin: -0.15rem 0 0.4rem; }
 .photo-upload .help-text { margin: 0; }
 .copy-address { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin-bottom: 1rem; }

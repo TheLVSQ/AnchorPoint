@@ -39,6 +39,7 @@
                     <small>{{ organization_settings.name|default:"Your church" }}</small>
                 </span>
             </a>
+            {% include "partials/whats_new_bell.html" with bell_class="bell--sidebar" %}
             <button class="sidebar__close" type="button" id="menuClose" aria-label="Close menu">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
@@ -186,11 +187,14 @@
                 </span>
                 <span class="brand-copy"><span>AnchorPoint</span><small>{{ organization_settings.name|default:"Your church" }}</small></span>
             </a>
+            <div class="topbar__actions">
+            {% include "partials/whats_new_bell.html" with bell_class="bell--topbar" %}
             <button class="menu-toggle" type="button" id="menuToggle" aria-expanded="false" aria-controls="navDrawer">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                 Menu
                 {% if family_flags_open %}<span class="nav__badge" title="Family reviews waiting">{{ family_flags_open }}</span>{% endif %}
             </button>
+            </div>
         {% else %}
             <a class="brand" href="{% url 'events:public_list' %}">
                 <span class="brand-mark{% if organization_settings.logo %} brand-mark--logo{% endif %}">
@@ -211,6 +215,27 @@
     </div>
 </div>
 
+<script>
+    // What's new bell: badges go once it's opened (the POST marks it read);
+    // a click elsewhere or Escape closes it. Bound once, survives hx-boost swaps.
+    if (!window.__apBell) {
+        window.__apBell = true;
+        document.addEventListener("htmx:afterRequest", function (e) {
+            if (e.detail.elt.classList && e.detail.elt.classList.contains("bell") && e.detail.successful) {
+                document.querySelectorAll(".bell__badge").forEach(function (b) { b.remove(); });
+                document.querySelectorAll(".bell[hx-post]").forEach(function (b) { b.removeAttribute("hx-post"); });
+            }
+        });
+        document.addEventListener("click", function (e) {
+            document.querySelectorAll(".bell[open]").forEach(function (bell) {
+                if (!bell.contains(e.target)) bell.removeAttribute("open");
+            });
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") document.querySelectorAll(".bell[open]").forEach(function (b) { b.removeAttribute("open"); });
+        });
+    }
+</script>
 <script>
     (function () {
         // Re-runs on every hx-boost swap (the body is replaced), so bind to the
