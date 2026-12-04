@@ -822,6 +822,9 @@ class LeaderTests(PlanTestCase):
         self.assertNotContains(resp, "Teacher")  # asking for another team gets their own
 
     def test_pick_assign_remove_and_send_on_their_team(self):
+        # Send requests only covers upcoming dates, so this can't use the fixed past date.
+        self.plan.date = timezone.localdate() + timedelta(days=7)
+        self.plan.save()
         pick = self.client.get(reverse("scheduling:cell_pick", args=[self.plan.pk, self.keys.pk]),
                                **self.HX)
         self.assertContains(pick, "Alex Rivera")

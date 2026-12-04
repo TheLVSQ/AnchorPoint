@@ -15,4 +15,20 @@
         </a>
     {% endfor %}
 </div>
+
+{% if announcements %}
+<section class="whats-new-list" id="whats-new">
+    <h2>What's new</h2>
+    <ul class="bell__list">
+        {% for item in announcements %}
+        <li class="bell__item">
+            <div class="bell__meta"><time datetime="{{ item.date|date:'Y-m-d' }}">{{ item.date|date:"M j, Y" }}</time></div>
+            <strong>{{ item.title }}</strong>
+            <p>{{ item.summary }}</p>
+            <a class="ghost-link" href="{% url 'help:guide' item.guide %}">Read the guide: {{ item.guide_title }} →</a>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
 {% endblock %}

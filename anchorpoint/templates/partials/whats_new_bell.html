@@ -1,0 +1,30 @@
+{# "What's new" bell (helpcenter/whats_new.py). Included twice in base.html: sidebar (desktop) and top bar (phones). #}
+{% if whats_new %}
+<details class="bell {{ bell_class }}"{% if whats_new.unread %} hx-post="{% url 'help:whats_new_seen' %}" hx-trigger="toggle once" hx-swap="none" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endif %}>
+    <summary class="bell__button" aria-label="What's new{% if whats_new.unread %}: {{ whats_new.unread }} new{% endif %}" title="What's new">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        {% if whats_new.unread %}<span class="bell__badge" aria-hidden="true">{{ whats_new.unread }}</span>{% endif %}
+    </summary>
+    <div class="bell__panel">
+        <h2 class="bell__title">What's new</h2>
+        {% if whats_new.items %}
+        <ul class="bell__list">
+            {% for item, is_new in whats_new.items %}
+            <li class="bell__item">
+                <div class="bell__meta">
+                    {% if is_new %}<span class="chip chip--success">New</span>{% endif %}
+                    <time datetime="{{ item.date|date:'Y-m-d' }}">{{ item.date|date:"M j, Y" }}</time>
+                </div>
+                <strong>{{ item.title }}</strong>
+                <p>{{ item.summary }}</p>
+                <a class="ghost-link" href="{% url 'help:guide' item.guide %}">Read the guide: {{ item.guide_title }} →</a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="bell__empty">Nothing new right now.</p>
+        {% endif %}
+        <a class="bell__all" href="{% url 'help:list' %}#whats-new">All updates and help guides</a>
+    </div>
+</details>
+{% endif %}

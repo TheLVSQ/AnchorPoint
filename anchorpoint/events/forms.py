@@ -317,7 +317,18 @@ class EventRegistrationContactForm(forms.ModelForm):
             registration.media_release_user_agent = ""
 
 
+ADDRESS_FIELDS = ("address_line1", "address_line2", "city", "state", "postal_code")
+
+
 class EventRegistrationAttendeeForm(forms.ModelForm):
+    # Ticked (the default): this attendee lives at the primary contact's address,
+    # so the address fields are hidden and the view copies that address in.
+    same_address = forms.BooleanField(
+        required=False,
+        initial=True,
+        label="Same address as the primary contact",
+        widget=forms.CheckboxInput(attrs={"data-same-address": ""}),
+    )
     grade = forms.ChoiceField(
         choices=[("", "Select grade")] + list(Person.GRADE_CHOICES),
         required=False,
@@ -380,7 +391,9 @@ class EventRegistrationAttendeeForm(forms.ModelForm):
         # A block that only differs by the pre-filled relationship default
         # (cleared by the "add another" script) is still an empty block, so the
         # formset skips it instead of demanding a name/birthdate for it.
-        return any(name != "emergency_contact_relationship" for name in self.changed_data)
+        # Same for the "same address" box: unticking it alone doesn't make a block.
+        ignored = {"emergency_contact_relationship", "same_address"}
+        return any(name not in ignored for name in self.changed_data)
 
     def clean(self):
         cleaned = super().clean()

@@ -335,6 +335,14 @@ is a Markdown file in `anchorpoint/helpcenter/guides/<slug>.md`, registered in `
 resolve to `helpcenter/static/help/`; a test fails if one is missing (it would 500 in prod under
 the hashed static storage). "Print / save PDF" uses print styles in `app.css`.
 
+**What's new bell** (`helpcenter/whats_new.py`): a bell in the sidebar head (desktop) / top bar
+(phones) lists `ANNOUNCEMENTS`, newest first, each with a summary and a link to its guide. To announce
+a feature, write its guide, then add an `Announcement(date, title, summary, guide=<slug>, audience=<nav
+key or None>)`; `audience` hides it from people who can't use the feature. Unread = dated after
+`UserProfile.whats_new_seen_at` (else `date_joined`), so date it the day it deploys; opening the bell
+POSTs `help:whats_new_seen`.
+/help/ lists them all under "What's new".
+
 Screenshots come from `scripts/help_screenshots.py`: it seeds a **throwaway `*_docs` DB** with
 fictional families (repo is public — never real data), drives your installed Chrome via
 Playwright (docs-only dependency, not in requirements), and can write the guide as a PDF.
