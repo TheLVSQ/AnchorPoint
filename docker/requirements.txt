@@ -1,5 +1,5 @@
 asgiref==3.12.1
-Django==5.2.18
+Django==5.2.20
 django-htmx==1.29.0
 djangorestframework==3.18.3
 gunicorn==26.2.0
