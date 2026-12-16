@@ -1,6 +1,7 @@
-from typing import Optional, Tuple
+from typing import NamedTuple, Optional, Tuple
 
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from groups.models import Group, GroupMembership
@@ -64,7 +65,7 @@ def mark_attendee_matched(
     attendee.save(update_fields=update_fields)
 
 
-def _looks_minor(attendee):
+def looks_minor(attendee):
     """The is_minor box is self-reported, so also trust a birthdate under 18 or a grade."""
     if attendee.is_minor or attendee.grade:
         return True
@@ -73,6 +74,48 @@ def _looks_minor(attendee):
         today = timezone.localdate()
         return (today.year - bd.year - ((today.month, today.day) < (bd.month, bd.day))) < 18
     return False
+
+
+class Headcount(NamedTuple):
+    adults: int = 0
+    kids: int = 0
+    total: int = 0
+
+    @property
+    def unspecified(self):
+        """People in the total with no attendee details (older or count-only registrations)."""
+        return max(self.total - self.adults - self.kids, 0)
+
+
+def headcounts(event_ids):
+    """{event_id: Headcount} for the given events, in 2 queries.
+
+    Total is the sum of each registration's number_of_attendees (what capacity counts).
+    Kids are attendees that look_minor; adults are the other attendee rows. A registration
+    with a count but no attendee rows adds to the total only.
+    """
+    event_ids = list(event_ids)
+    totals = dict(
+        EventRegistration.objects.filter(event_id__in=event_ids)
+        .order_by()
+        .values("event_id")
+        .annotate(total=Sum("number_of_attendees"))
+        .values_list("event_id", "total")
+    )
+    split = {}
+    attendees = EventRegistrationAttendee.objects.filter(event_id__in=event_ids).order_by().only(
+        "event_id", "is_minor", "grade", "birthdate"
+    )
+    for attendee in attendees:
+        adults, kids = split.get(attendee.event_id, (0, 0))
+        if looks_minor(attendee):
+            kids += 1
+        else:
+            adults += 1
+        split[attendee.event_id] = (adults, kids)
+    return {
+        pk: Headcount(*split.get(pk, (0, 0)), totals.get(pk) or 0) for pk in event_ids
+    }
 
 
 @transaction.atomic
@@ -98,7 +141,7 @@ def match_registration_attendees(registration: EventRegistration):
             ),
             family=family,
         )
-        if match and match.person == contact_person and _looks_minor(attendee):
+        if match and match.person == contact_person and looks_minor(attendee):
             # A child is never the adult who registered them, even with the same name
             # (John Smith registering John Smith Jr. with the family email): staff decide.
             match = None
