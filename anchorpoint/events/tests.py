@@ -498,3 +498,62 @@ class RegistrationEmailTest(TestCase):
         self._post_registration()
         staff_emails = [e for e in mail.outbox if "staff@example.com" in e.bcc]
         self.assertEqual(len(staff_emails), 1)
+
+
+class EventManageListHeadcountTests(TestCase):
+    """The events list shows Adults / Kids / Total per event."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="headcountstaff", password="password123", is_staff=True
+        )
+        self.user.profile.role = UserProfile.Role.STAFF
+        self.user.profile.save()
+        self.client.force_login(self.user)
+        self.event = Event.objects.create(title="Family Night", summary="S", description="D")
+        # Two dates: a naive join on occurrences would double every count.
+        for days in (3, 10):
+            EventOccurrence.objects.create(
+                event=self.event,
+                starts_at=timezone.now() + timedelta(days=days),
+                ends_at=timezone.now() + timedelta(days=days, hours=2),
+            )
+
+    def _registration(self, count, attendees=()):
+        reg = EventRegistration.objects.create(
+            event=self.event, first_name="Pat", last_name="Lane",
+            email="pat@example.com", number_of_attendees=count,
+        )
+        for i, extra in enumerate(attendees):
+            EventRegistrationAttendee.objects.create(
+                registration=reg, event=self.event,
+                first_name=f"A{i}", last_name="Lane", **extra,
+            )
+        return reg
+
+    def test_adults_kids_and_total(self):
+        today = timezone.localdate()
+        self._registration(4, [
+            {},  # adult: nothing says minor
+            {"is_minor": True},
+            {"grade": "3"},  # grade only
+            {"birthdate": today - timedelta(days=365 * 8)},  # birthdate only
+        ])
+        self._registration(2)  # count only, no attendee rows (older registrations)
+
+        from .services import headcounts
+        counts = headcounts([self.event.pk])[self.event.pk]
+        self.assertEqual((counts.adults, counts.kids, counts.total), (1, 3, 6))
+        self.assertEqual(counts.unspecified, 2)
+
+        resp = self.client.get(reverse("events:manage_list"))
+        self.assertEqual(resp.status_code, 200)
+        row = resp.context["events"][0]
+        self.assertEqual(row.headcount, counts)
+        self.assertContains(resp, "<th>Adults</th><th>Kids</th><th>Total Headcount</th>", html=False)
+        self.assertContains(resp, "2 without details")
+
+    def test_event_with_no_registrations_shows_zeros(self):
+        resp = self.client.get(reverse("events:manage_list"))
+        self.assertEqual(tuple(resp.context["events"][0].headcount), (0, 0, 0))
+        self.assertNotContains(resp, "without details")

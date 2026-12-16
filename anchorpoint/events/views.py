@@ -34,6 +34,7 @@ from .services import (
     create_person_from_attendee,
     ensure_event_group,
     find_guardian,
+    headcounts,
     mark_attendee_matched,
     match_registration_attendees,
 )
@@ -64,6 +65,10 @@ def event_manage_list(request):
         )
         .order_by(F("next_start").asc(nulls_last=True), F("last_start").desc(nulls_last=True), "title")
     )
+    events = list(events)
+    counts = headcounts(e.pk for e in events)
+    for event in events:
+        event.headcount = counts[event.pk]
     pending_match_count = 0
     show_match_queue = is_staff_or_above(request.user)
     if show_match_queue:
